@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>真实老虎机系统</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold: #ffd166;
+    --gold-2: #f9a826;
+    --panel: rgba(255, 255, 255, .07);
+    --border: rgba(255, 255, 255, .14);
+    --text: #eef2f9;
+    --muted: #97a3bd;
+    --slot-h: 86px;
+  }
+
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 18px;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(58, 108, 200, .55), transparent 42%),
+      radial-gradient(circle at 88% 90%, rgba(122, 54, 180, .50), transparent 45%),
+      linear-gradient(140deg, #0b1226 0%, #151d38 55%, #241a3d 100%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .topbar {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 18px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .brand {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--gold);
+    text-shadow: 0 2px 12px rgba(255, 209, 102, .3);
+    white-space: nowrap;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+  }
+
+  .storage-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    letter-spacing: .3px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, .25);
+    color: var(--muted);
+    transition: color .2s, border-color .2s;
+    white-space: nowrap;
+  }
+  .storage-status.ok { color: #8ef0b4; border-color: rgba(80, 220, 140, .35); }
+  .storage-status.warn { color: #ffc37a; border-color: rgba(255, 180, 80, .45); }
+  .storage-status .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: currentColor; box-shadow: 0 0 8px currentColor;
+    flex: 0 0 auto;
+  }
+
+  .settings-btn {
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, .07);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .settings-btn:hover, .settings-btn.active {
+    border-color: rgba(255, 209, 102, .6);
+    background: rgba(255, 209, 102, .1);
+    color: var(--gold);
+  }
+
+  .settings-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 190px;
+    background: #1a2238; 
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 22px 50px rgba(0, 0, 0, .6);
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 100;
+  }
+  .settings-menu.show { display: flex; }
+  
+  .settings-menu button {
+    padding: 10px 14px;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 14px;
+    color: var(--text);
+    transition: background .15s, color .15s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    background: transparent !important; 
+  }
+  .settings-menu button:hover {
+    background: rgba(255, 209, 102, .13) !important;
+    color: var(--gold);
+  }
+  .settings-menu .menu-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 8px;
+  }
+
+  main { 
+    flex: 1; 
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto; 
+    display: flex;
+    flex-direction: column;
+  }
+
+  .view { 
+    display: none; 
+    width: 100%;
+  }
+  .view.active { 
+    display: flex; 
+    flex-direction: column;
+    flex: 1; 
+    animation: fadeIn .22s ease; 
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .card {
+    margin: auto;
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 26px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 20px 45px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .06);
+  }
+
+  .slot-container {
+    position: relative;
+    height: calc(var(--slot-h) * 3);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, .4);
+    overflow: hidden;
+    margin-bottom: 24px;
+    box-shadow: inset 0 10px 20px -10px rgba(0,0,0,0.8), inset 0 -10px 20px -10px rgba(0,0,0,0.8);
+  }
+
+  .slot-window {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .slot-window::before,
+  .slot-window::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: var(--slot-h);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .slot-window::before {
+    top: 0;
+    background: linear-gradient(to bottom, #0d1222 10%, transparent 100%);
+  }
+  .slot-window::after {
+    bottom: 0;
+    background: linear-gradient(to top, #0d1222 10%, transparent 100%);
+  }
+
+  .slot-reel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    will-change: transform;
+  }
+
+  .slot-item {
+    height: var(--slot-h);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(26px, 4.5vw, 40px);
+    font-weight: 800;
+    color: #d7dff0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 20px;
+    letter-spacing: 1px;
+  }
+
+  .slot-item.winner {
+    color: var(--gold);
+    text-shadow: 0 0 25px rgba(255, 209, 102, 0.8), 0 0 5px rgba(255, 255, 255, 0.5);
+    animation: pop .5s cubic-bezier(.2, .9, .3, 1.4);
+  }
+
+  .slot-highlight {
+    position: absolute;
+    top: var(--slot-h);
+    left: 12px;
+    right: 12px;
+    height: var(--slot-h);
+    border: 2px solid rgba(255, 209, 102, 0.3);
+    background: linear-gradient(180deg, rgba(255,209,102,0.02) 0%, rgba(255,209,102,0.08) 50%, rgba(255,209,102,0.02) 100%);
+    pointer-events: none;
+    z-index: 2;
+    border-radius: 12px;
+    box-shadow: inset 0 0 20px rgba(255,209,102,0.1), 0 0 15px rgba(255,209,102,0.15);
+  }
+
+  @keyframes pop {
+    0%   { transform: scale(.7); opacity: .3; }
+    60%  { transform: scale(1.1); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .btn-draw {
+    width: 100%;
+    padding: 18px;
+    border-radius: 14px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: #2a1e00;
+    background: linear-gradient(180deg, #ffe89a, var(--gold) 45%, var(--gold-2));
+    box-shadow: 0 12px 28px rgba(249, 168, 38, .35), inset 0 1px 0 rgba(255, 255, 255, .55);
+    transition: transform .15s, box-shadow .2s, filter .2s;
+  }
+  .btn-draw:hover:not(:disabled) {
+    filter: brightness(1.06);
+    transform: translateY(-2px);
+    box-shadow: 0 16px 34px rgba(249, 168, 38, .45);
+  }
+  .btn-draw:active:not(:disabled) { transform: translateY(1px) scale(.995); }
+  .btn-draw:disabled { opacity: .7; cursor: not-allowed; box-shadow: none; filter: grayscale(0.5); }
+  
+  .btn-draw.stopping {
+    background: linear-gradient(180deg, #ffb4b4, #ff6b6b);
+    color: #2a0000;
+    box-shadow: 0 12px 28px rgba(255, 107, 107, .35);
+  }
+
+  .pool-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .pool-card-head h2 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: .5px;
+  }
+
+  .btn-back {
+    padding: 7px 14px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .btn-back:hover {
+    color: var(--gold);
+    border-color: rgba(255, 209, 102, .5);
+    background: rgba(255, 209, 102, .08);
+  }
+
+  .input-row { display: flex; gap: 10px; }
+
+  #input {
+    flex: 1;
+    min-height: 90px;
+    max-height: 200px;
+    resize: vertical;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, .28);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.65;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  #input:focus {
+    border-color: rgba(255, 209, 102, .75);
+    box-shadow: 0 0 0 3px rgba(255, 209, 102, .16);
+  }
+  #input::placeholder { color: #6c7893; }
+
+  .btn-primary {
+    padding: 0 22px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #2a1e00;
+    background: linear-gradient(180deg, #ffe08a, var(--gold-2));
+    box-shadow: 0 6px 18px rgba(249, 168, 38, .32);
+    transition: transform .15s, filter .2s;
+    white-space: nowrap;
+  }
+  .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(1px) scale(.99); }
+
+  .pool-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 18px 0 10px;
+    font-size: 13px;
+    color: var(--muted);
+    gap: 10px;
+  }
+  .pool-head b { color: var(--gold); font-size: 15px; margin: 0 2px; }
+
+  .pool-list {
+    list-style: none;
+    max-height: 320px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+  }
+  .pool-list::-webkit-scrollbar { width: 6px; }
+  .pool-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .18); border-radius: 3px; }
+
+  .pool-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .07);
+    font-size: 14px;
+  }
+  .pool-item .idx {
+    flex: 0 0 auto;
+    min-width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #1b1b1b;
+    background: rgba(255, 209, 102, .85);
+  }
+  .pool-item .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pool-item .del {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    color: #ff8f8f;
+    font-size: 17px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    transition: background .2s;
+  }
+  .pool-item .del:hover { background: rgba(255, 107, 107, .2); }
+
+  .empty {
+    padding: 22px;
+    text-align: center;
+    font-size: 13px;
+    color: #6c7893;
+    border: 1px dashed rgba(255, 255, 255, .14);
+    border-radius: 10px;
+  }
+
+  .history-fab-container {
+    position: fixed;
+    bottom: 24px;
+    left: 24px;
+    z-index: 900;
+  }
+  .stats-fab-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 900;
+  }
+
+  .float-fab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border-radius: 999px;
+    background: rgba(26, 34, 56, 0.9);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), 0 0 15px rgba(255, 209, 102, 0.2);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: all 0.25s ease;
+  }
+  .float-fab:hover, .float-fab.active {
+    background: var(--gold);
+    color: #2a1e00;
+    box-shadow: 0 12px 30px rgba(249, 168, 38, 0.4);
+    transform: translateY(-2px);
+  }
+  
+  .float-panel {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    width: 320px;
+    max-height: 400px;
+    background: rgba(20, 26, 45, 0.95);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px) scale(0.98);
+    transition: all 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  }
+  .history-fab-container .float-panel {
+    left: 0;
+    transform-origin: bottom left;
+  }
+  .stats-fab-container .float-panel {
+    right: 0;
+    transform-origin: bottom right;
+  }
+  .float-panel.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+  }
+
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+
+  .scroll-list {
+    list-style: none;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+  }
+  .scroll-list::-webkit-scrollbar { width: 6px; }
+  .scroll-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .18); border-radius: 3px; }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(255, 209, 102, .07);
+    border: 1px solid rgba(255, 209, 102, .16);
+    font-size: 13.5px;
+    animation: slideIn .18s ease;
+  }
+  .history-item .medal { font-size: 14px; }
+  .history-item .hname {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #ffe6a5;
+    font-weight: 600;
+  }
+  .history-item .htime { font-size: 11px; color: var(--muted); flex: 0 0 auto; }
+
+  .stat-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .08);
+    font-size: 13.5px;
+    overflow: hidden;
+    animation: slideIn .18s ease;
+  }
+  .stat-item .progress-bg {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    background: rgba(255, 209, 102, 0.1);
+    z-index: 0;
+    transition: width 0.5s ease;
+  }
+  .stat-item > * { position: relative; z-index: 1; }
+  
+  .stat-item .rank {
+    font-size: 11px;
+    font-weight: 800;
+    color: #2a1e00;
+    background: #97a3bd;
+    padding: 2px 6px;
+    border-radius: 4px;
+    min-width: 24px;
+    text-align: center;
+    flex: 0 0 auto;
+  }
+  .stat-item.rank-1 .rank { background: #ffd166; box-shadow: 0 0 10px rgba(255,209,102,0.5); }
+  .stat-item.rank-2 .rank { background: #e0e0e0; }
+  .stat-item.rank-3 .rank { background: #cd7f32; color: #fff; }
+
+  .stat-item .sname {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    color: #d7dff0;
+  }
+  .stat-item .scount {
+    color: var(--gold);
+    font-weight: 800;
+  }
+  .stat-item .spercent {
+    font-size: 11.5px;
+    color: var(--muted);
+    width: 48px;
+    text-align: right;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .btn-ghost {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .btn-ghost:hover {
+    color: #ffb4b4;
+    border-color: rgba(255, 107, 107, .55);
+    background: rgba(255, 107, 107, .1);
+  }
+  .btn-ghost.confirming, .btn-ghost.confirming:hover {
+    color: #2a1e00;
+    background: linear-gradient(180deg, #ffb4b4, #ff6b6b);
+    border-color: #ff6b6b;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(255, 107, 107, .35);
+  }
+
+  #toast {
+    position: fixed;
+    top: 22px;
+    left: 50%;
+    transform: translate(-50%, -14px);
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: rgba(20, 26, 45, .95);
+    border: 1px solid var(--border);
+    color: var(--gold);
+    font-size: 13.5px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s, transform .25s;
+    z-index: 1001;
+    max-width: 90vw;
+    text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .2s, visibility .2s;
+  }
+  .modal-mask.show { opacity: 1; visibility: visible; }
+  .modal-box {
+    background: #1a2238;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 26px 24px 20px;
+    max-width: 400px;
+    width: 100%;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, .6);
+    transform: translateY(12px) scale(.97);
+    transition: transform .2s;
+  }
+  .modal-mask.show .modal-box { transform: translateY(0) scale(1); }
+  .modal-box p {
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text);
+    margin-bottom: 22px;
+    text-align: center;
+  }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-actions button {
+    flex: 1;
+    padding: 11px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all .15s;
+  }
+  #modalCancel {
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  #modalCancel:hover { background: rgba(255, 255, 255, .06); color: var(--text); }
+  #modalOk {
+    background: linear-gradient(180deg, #ffe08a, var(--gold-2));
+    color: #2a1e00;
+    box-shadow: 0 4px 14px rgba(249, 168, 38, .3);
+  }
+  #modalOk:hover { filter: brightness(1.06); }
+
+  .pwd-input {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, .3);
+    color: var(--gold);
+    font-size: 20px;
+    letter-spacing: 6px;
+    text-align: center;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .pwd-input:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(255, 209, 102, .15);
+  }
+  .pwd-input::placeholder {
+    letter-spacing: normal;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* 【核心修改】隐藏浏览器自带的密码显示按钮（小眼睛） */
+  .pwd-input::-ms-reveal,
+  .pwd-input::-ms-clear {
+    display: none;
+  }
+  .pwd-input::-webkit-credentials-auto-fill-button {
+    visibility: hidden;
+    display: none !important;
+    pointer-events: none;
+    position: absolute;
+    right: 0;
+  }
+  .pwd-input::-webkit-text-security {
+    disc: none;
+  }
+
+  @media (max-width: 640px) {
+    body { padding: 0 14px; }
+    :root { --slot-h: 70px; }
+    .topbar { padding: 14px 0; }
+    .brand { font-size: 16px; }
+    .storage-status { padding: 6px 9px; }
+    .storage-status span:not(.dot) { display: none; }
+    .settings-btn { padding: 7px 12px; font-size: 13px; }
+    .card { padding: 18px; }
+    .input-row { flex-direction: column; }
+    .btn-primary { padding: 12px; }
+    
+    .history-fab-container { bottom: 18px; left: 18px; }
+    .stats-fab-container { bottom: 18px; right: 18px; }
+    .float-panel { width: calc(100vw - 36px); }
+    .history-fab-container .float-panel { left: 0; }
+    .stats-fab-container .float-panel { right: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">🎲 真实老虎机</div>
+  <div class="topbar-right">
+    <div class="storage-status" id="storageStatus">
+      <span class="dot"></span><span id="storageText">检测中…</span>
+    </div>
+    <button id="settingsBtn" class="settings-btn" type="button">⚙️ 设置</button>
+
+    <div id="settingsMenu" class="settings-menu">
+      <button type="button" data-action="pool">🎁 奖池管理</button>
+      <div class="menu-divider"></div>
+      <button type="button" data-action="devmode" id="devModeBtn">🛠️ 开发者模式</button>
+      <button type="button" data-action="export">📤 导出备份</button>
+      <button type="button" data-action="import">📥 导入备份</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="view-draw" class="view active">
+    <div class="card">
+      <div class="slot-container">
+        <div class="slot-window">
+          <div class="slot-reel" id="slotReel"></div>
+        </div>
+        <div class="slot-highlight"></div>
+      </div>
+      <button id="drawBtn" class="btn-draw" type="button">开 始 抽 奖</button>
+    </div>
+  </section>
+
+  <section id="view-pool" class="view">
+    <div class="card">
+      <div class="pool-card-head">
+        <h2>🎁 奖池管理</h2>
+        <button id="backToDraw" class="btn-back" type="button">← 返回抽奖</button>
+      </div>
+      <div class="input-row">
+        <textarea id="input" placeholder="输入抽奖内容，每行一个&#10;按回车直接添加，Shift + 回车换行"></textarea>
+        <button id="addBtn" class="btn-primary" type="button">添加</button>
+      </div>
+      <div class="pool-head">
+        <span>奖池列表 <b id="count">0</b> 项</span>
+        <button id="clearBtn" class="btn-ghost" type="button">清空奖池</button>
+      </div>
+      <ul id="poolList" class="pool-list"></ul>
+    </div>
+  </section>
+</main>
+
+<div class="history-fab-container" id="historyFabContainer">
+  <button class="float-fab" id="historyFab" type="button">
+    🏆 记录 (<span id="historyCount">0</span>)
+  </button>
+  <div class="float-panel" id="historyPanel">
+    <div class="panel-head">
+      <span>🏆 最近中奖 (最多20条)</span>
+      <button id="clearHistory" class="btn-ghost" type="button">清空</button>
+    </div>
+    <ul id="historyList" class="scroll-list"></ul>
+  </div>
+</div>
+
+<div class="stats-fab-container" id="statsFabContainer">
+  <button class="float-fab" id="statsFab" type="button">
+    📊 统计
+  </button>
+  <div class="float-panel" id="statsPanel">
+    <div class="panel-head">
+      <span>📊 中奖统计</span>
+      <button id="clearStats" class="btn-ghost" type="button" style="display: none;">清空</button>
+    </div>
+    <ul id="statsList" class="scroll-list"></ul>
+  </div>
+</div>
+
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<div id="modal" class="modal-mask">
+  <div class="modal-box">
+    <p id="modalText"></p>
+    <div class="modal-actions">
+      <button id="modalCancel" type="button">取消</button>
+      <button id="modalOk" type="button">确定</button>
+    </div>
+  </div>
+</div>
+
+<div id="passwordModal" class="modal-mask">
+  <div class="modal-box">
+    <p>请输入开发者密码</p>
+    <input type="password" id="devPasswordInput" class="pwd-input" placeholder="••••••••" autocomplete="off">
+    <div class="modal-actions">
+      <button id="pwdCancel" type="button">取消</button>
+      <button id="pwdOk" type="button">确定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var settingsBtn    = document.getElementById('settingsBtn');
+  var settingsMenu   = document.getElementById('settingsMenu');
+  var devModeBtn     = document.getElementById('devModeBtn');
+  var storageStatus  = document.getElementById('storageStatus');
+  var storageText    = document.getElementById('storageText');
+
+  var viewDraw       = document.getElementById('view-draw');
+  var viewPool       = document.getElementById('view-pool');
+  var backToDraw     = document.getElementById('backToDraw');
+
+  var inputEl        = document.getElementById('input');
+  var addBtn         = document.getElementById('addBtn');
+  var poolListEl     = document.getElementById('poolList');
+  var countEl        = document.getElementById('count');
+  var clearBtn       = document.getElementById('clearBtn');
+
+  var drawBtn        = document.getElementById('drawBtn');
+  var slotReel       = document.getElementById('slotReel');
+  
+  var historyFab     = document.getElementById('historyFab');
+  var historyPanel   = document.getElementById('historyPanel');
+  var historyCountEl = document.getElementById('historyCount');
+  var historyListEl  = document.getElementById('historyList');
+  var clearHistoryBtn= document.getElementById('clearHistory');
+
+  var statsFab       = document.getElementById('statsFab');
+  var statsPanel     = document.getElementById('statsPanel');
+  var statsListEl    = document.getElementById('statsList');
+  var clearStatsBtn  = document.getElementById('clearStats');
+
+  var importFile     = document.getElementById('importFile');
+
+  var modal          = document.getElementById('modal');
+  var modalText      = document.getElementById('modalText');
+  var modalOk        = document.getElementById('modalOk');
+  var modalCancel    = document.getElementById('modalCancel');
+
+  var passwordModal    = document.getElementById('passwordModal');
+  var devPasswordInput = document.getElementById('devPasswordInput');
+  var pwdCancel        = document.getElementById('pwdCancel');
+  var pwdOk            = document.getElementById('pwdOk');
+
+  var isDevMode = false;
+  var DEV_PASSWORD = '@FFZHQ45';
+
+  var STORAGE_KEY = 'lucky-draw-v1';
+  var pool = [];
+  var history = [];
+  var stats = {};
+  var nextId = 1;
+  var modalCallback = null;
+
+  var state = 'idle';
+  var currentY = 0;
+  var speed = 25;
+  var lastTime = 0;
+  var animId = null;
+
+  var stopStartY = 0;
+  var stopTargetY = 0;
+  var stopStartTime = 0;
+  var stopDuration = 2500;
+  
+  var snapStartY = 0;
+  var snapTargetY = 0;
+  var snapStartTime = 0;
+  var snapDuration = 350;
+
+  var H = 86;
+  var totalHeight = 0;
+  var lastTickIndex = 0;
+  var allItemsData = [];
+
+  var audioCtx = null;
+
+  function initAudio() {
+    if (!audioCtx) {
+      var AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioCtx = new AudioContext();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playTickSound() {
+    if (!audioCtx) return;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    var freq = 800 + Math.random() * 200;
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    var now = audioCtx.currentTime;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.1, now + 0.005); 
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05); 
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  function playWinSound() {
+    if (!audioCtx) return;
+    var now = audioCtx.currentTime;
+    var notes = [523.25, 659.25, 783.99, 1046.50];
+    notes.forEach(function(freq, i) {
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, now + i * 0.08);
+      gain.gain.linearRampToValueAtTime(0.15, now + i * 0.08 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.5);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + i * 0.08);
+      osc.stop(now + i * 0.08 + 0.5);
+    });
+    var bufferSize = audioCtx.sampleRate * 0.5;
+    var buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    var noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    var filter = audioCtx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 4000;
+    var noiseGain = audioCtx.createGain();
+    noiseGain.gain.setValueAtTime(0.1, now + 0.2);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(audioCtx.destination);
+    noise.start(now + 0.2);
+  }
+
+  var storageOK = (function () {
+    try {
+      var k = '__lucky_draw_test__';
+      window.localStorage.setItem(k, '1');
+      window.localStorage.removeItem(k);
+      return true;
+    } catch (e) { return false; }
+  })();
+
+  function updateStorageStatus(extra) {
+    if (storageOK) {
+      storageStatus.className = 'storage-status ok';
+      storageText.textContent = extra || '已自动保存';
+      storageStatus.title = extra || '数据已自动保存在本浏览器';
+    } else {
+      storageStatus.className = 'storage-status warn';
+      storageText.textContent = '无法自动保存';
+      storageStatus.title = '请使用设置中的导出/导入功能。';
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function nowTime() {
+    return new Date().toLocaleString('zh-CN', { hour12: false });
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1800);
+  }
+
+  function showModal(text, onOk) {
+    modalText.textContent = text;
+    modalCallback = onOk;
+    modal.classList.add('show');
+  }
+  function hideModal() {
+    modal.classList.remove('show');
+    modalCallback = null;
+  }
+  modalOk.addEventListener('click', function () {
+    var cb = modalCallback;
+    hideModal();
+    if (cb) cb();
+  });
+  modalCancel.addEventListener('click', hideModal);
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal) hideModal();
+  });
+
+  function showView(name) {
+    var isDraw = name === 'draw';
+    viewDraw.classList.toggle('active', isDraw);
+    viewPool.classList.toggle('active', !isDraw);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (!isDraw) {
+      setTimeout(function () { inputEl.focus(); }, 120);
+      if (state !== 'idle') {
+        resetDrawState();
+        initReel(); 
+      }
+    }
+  }
+
+  function closeMenu() {
+    settingsMenu.classList.remove('show');
+    settingsBtn.classList.remove('active');
+  }
+
+  settingsBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var willOpen = !settingsMenu.classList.contains('show');
+    settingsMenu.classList.toggle('show', willOpen);
+    settingsBtn.classList.toggle('active', willOpen);
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!settingsMenu.contains(e.target) && !settingsBtn.contains(e.target)) {
+      closeMenu();
+    }
+    if (!historyPanel.contains(e.target) && !historyFab.contains(e.target)) {
+      historyPanel.classList.remove('show');
+      historyFab.classList.remove('active');
+    }
+    if (!statsPanel.contains(e.target) && !statsFab.contains(e.target)) {
+      statsPanel.classList.remove('show');
+      statsFab.classList.remove('active');
+    }
+  });
+
+  settingsMenu.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    var action = btn.dataset.action;
+
+    if (action === 'pool') {
+      if (!isDevMode) {
+        toast('🔒 请先进入开发者模式');
+        return;
+      }
+      closeMenu();
+      showView('pool');
+    }
+    else if (action === 'devmode') {
+      closeMenu();
+      if (isDevMode) {
+        isDevMode = false;
+        devModeBtn.innerHTML = '🛠️ 开发者模式';
+        clearStatsBtn.style.display = 'none';
+        toast('已退出开发者模式');
+        if (viewPool.classList.contains('active')) {
+          showView('draw');
+        }
+      } else {
+        devPasswordInput.value = '';
+        passwordModal.classList.add('show');
+        setTimeout(function() { devPasswordInput.focus(); }, 100);
+      }
+    }
+    else if (action === 'export') {
+      closeMenu();
+      exportBackup();
+    }
+    else if (action === 'import') {
+      closeMenu();
+      importFile.click();
+    }
+  });
+
+  function verifyPassword() {
+    if (devPasswordInput.value === DEV_PASSWORD) {
+      isDevMode = true;
+      devModeBtn.innerHTML = '🚪 退出该模式';
+      clearStatsBtn.style.display = 'block';
+      passwordModal.classList.remove('show');
+      toast('🔓 已进入开发者模式');
+    } else {
+      toast('❌ 密码错误');
+      devPasswordInput.value = '';
+      devPasswordInput.focus();
+    }
+  }
+
+  pwdOk.addEventListener('click', verifyPassword);
+  pwdCancel.addEventListener('click', function() {
+    passwordModal.classList.remove('show');
+  });
+  devPasswordInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      verifyPassword();
+    }
+  });
+  passwordModal.addEventListener('click', function(e) {
+    if (e.target === passwordModal) {
+      passwordModal.classList.remove('show');
+    }
+  });
+
+  backToDraw.addEventListener('click', function () { showView('draw'); });
+
+  historyFab.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var willShow = !historyPanel.classList.contains('show');
+    historyPanel.classList.toggle('show', willShow);
+    historyFab.classList.toggle('active', willShow);
+    if (willShow) {
+      statsPanel.classList.remove('show');
+      statsFab.classList.remove('active');
+    }
+  });
+
+  statsFab.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var willShow = !statsPanel.classList.contains('show');
+    statsPanel.classList.toggle('show', willShow);
+    statsFab.classList.toggle('active', willShow);
+    if (willShow) {
+      historyPanel.classList.remove('show');
+      historyFab.classList.remove('active');
+      renderStats();
+    }
+  });
+
+  function save() {
+    if (!storageOK) { updateStorageStatus(); return; }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        pool: pool.map(function (p) { return { name: p.name }; }),
+        history: history,
+        stats: stats
+      }));
+      updateStorageStatus('已自动保存 · ' + nowTime().slice(-8));
+    } catch (e) { updateStorageStatus('保存失败'); }
+  }
+
+  function load() {
+    if (!storageOK) return;
+    var data = null;
+    try { data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) { data = null; }
+    if (!data) return;
+
+    if (Array.isArray(data.pool)) {
+      data.pool.forEach(function (it) {
+        var name = (it && typeof it === 'object') ? it.name : it;
+        if (typeof name === 'string' && name.trim()) {
+          pool.push({ id: nextId++, name: name.trim() });
+        }
+      });
+    }
+    if (Array.isArray(data.history)) {
+      history = data.history
+        .filter(function (it) { return it && typeof it.name === 'string'; })
+        .slice(-20);
+    }
+    if (data.stats && typeof data.stats === 'object') {
+      stats = data.stats;
+    } else if (history.length > 0) {
+      history.forEach(function(h) {
+        stats[h.name] = (stats[h.name] || 0) + 1;
+      });
+    }
+  }
+
+  function renderPool() {
+    poolListEl.innerHTML = '';
+    if (pool.length === 0) {
+      poolListEl.innerHTML = '<li class="empty">奖池是空的，先在上方添加内容吧</li>';
+    } else {
+      var frag = document.createDocumentFragment();
+      pool.forEach(function (item, i) {
+        var li = document.createElement('li');
+        li.className = 'pool-item';
+        li.innerHTML =
+          '<span class="idx">' + (i + 1) + '</span>' +
+          '<span class="name">' + escapeHtml(item.name) + '</span>' +
+          '<button class="del" data-id="' + item.id + '" title="删除" type="button">×</button>';
+        frag.appendChild(li);
+      });
+      poolListEl.appendChild(frag);
+    }
+    countEl.textContent = pool.length;
+  }
+
+  function renderHistory() {
+    historyCountEl.textContent = history.length;
+    
+    historyListEl.innerHTML = '';
+    if (history.length === 0) {
+      historyListEl.innerHTML = '<li class="empty">暂无记录</li>';
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    for (var i = history.length - 1; i >= 0; i--) {
+      var h = history[i];
+      var li = document.createElement('li');
+      li.className = 'history-item';
+      li.innerHTML =
+        '<span class="medal">🏅</span>' +
+        '<span class="hname">' + escapeHtml(h.name) + '</span>' +
+        '<span class="htime">' + escapeHtml(h.time) + '</span>';
+      frag.appendChild(li);
+    }
+    historyListEl.appendChild(frag);
+  }
+
+  function renderStats() {
+    statsListEl.innerHTML = '';
+    
+    if (pool.length === 0) {
+      statsListEl.innerHTML = '<li class="empty">当前奖池为空，暂无统计数据</li>';
+      return;
+    }
+
+    var allItems = {};
+    pool.forEach(function (p) { allItems[p.name] = true; });
+
+    var statsArr = Object.keys(allItems).map(function (name) {
+      return { name: name, count: stats[name] || 0 };
+    });
+
+    statsArr.sort(function (a, b) { 
+      if (b.count !== a.count) {
+        return b.count - a.count;
+      }
+      return a.name.localeCompare(b.name); 
+    });
+
+    var total = 0;
+    statsArr.forEach(function(item) { total += item.count; });
+
+    var currentRank = 1;
+    var prevCount = -1;
+
+    var frag = document.createDocumentFragment();
+    
+    statsArr.forEach(function (item, index) {
+      if (prevCount !== -1 && item.count !== prevCount) {
+        currentRank++;
+      }
+      prevCount = item.count;
+
+      var percent = total > 0 ? (item.count / total * 100).toFixed(2) : "0.00";
+      
+      var li = document.createElement('li');
+      li.classList.add('stat-item');
+      if (currentRank <= 3) {
+        li.classList.add('rank-' + currentRank);
+      }
+      
+      var progressHtml = '<div class="progress-bg" style="width: ' + percent + '%;"></div>';
+      
+      li.innerHTML = 
+        progressHtml +
+        '<span class="rank">' + currentRank + '</span>' +
+        '<span class="sname" title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</span>' +
+        '<span class="scount">' + item.count + '次</span>' +
+        '<span class="spercent">' + percent + '%</span>';
+      
+      frag.appendChild(li);
+    });
+
+    statsListEl.appendChild(frag);
+  }
+
+  function initReel() {
+    H = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--slot-h')) || 86;
+    var count = Math.max(100, pool.length * 20);
+    var html = '';
+    allItemsData = [];
+    
+    if (pool.length === 0) {
+      for (var i = 0; i < 10; i++) {
+        html += '<div class="slot-item" style="color:var(--muted);">奖池是空的</div>';
+        allItemsData.push({ name: '奖池是空的' });
+      }
+    } else {
+      for (var i = 0; i < count; i++) {
+        var item = pool[i % pool.length];
+        html += '<div class="slot-item">' + escapeHtml(item.name) + '</div>';
+        allItemsData.push(item);
+      }
+    }
+    
+    slotReel.innerHTML = html;
+    totalHeight = count * H;
+    
+    currentY = -H; 
+    slotReel.style.transform = 'translateY(' + currentY + 'px)';
+    lastTickIndex = Math.floor(Math.abs(currentY) / H);
+  }
+
+  function appendMoreItems() {
+    if (pool.length === 0) return;
+    var extraCount = 50;
+    var html = '';
+    for (var i = 0; i < extraCount; i++) {
+      var item = pool[i % pool.length];
+      html += '<div class="slot-item">' + escapeHtml(item.name) + '</div>';
+      allItemsData.push(item);
+    }
+    slotReel.insertAdjacentHTML('beforeend', html);
+    totalHeight += extraCount * H;
+  }
+
+  function tick(now) {
+    if (state === 'idle') {
+      animId = requestAnimationFrame(tick);
+      return;
+    }
+
+    if (!lastTime) lastTime = now;
+    var dt = now - lastTime;
+    lastTime = now;
+
+    if (state === 'spinning') {
+      currentY -= speed * (dt / 16);
+      if (currentY < -totalHeight + H * 3) appendMoreItems();
+      
+      slotReel.style.transform = 'translateY(' + currentY + 'px)';
+      checkTickSound();
+    } 
+    else if (state === 'stopping') {
+      var p = Math.min((now - stopStartTime) / stopDuration, 1);
+      var easeP = 1 - Math.pow(1 - p, 3);
+      
+      currentY = stopStartY + (stopTargetY - stopStartY) * easeP;
+      slotReel.style.transform = 'translateY(' + currentY + 'px)';
+      
+      checkTickSound();
+
+      if (p >= 1) {
+        state = 'snapping';
+        snapStartY = currentY;
+        snapTargetY = Math.round(snapStartY / H) * H;
+        snapStartTime = now;
+      }
+    } 
+    else if (state === 'snapping') {
+      var p = Math.min((now - snapStartTime) / snapDuration, 1);
+      var easeP = 1 - Math.pow(1 - p, 3);
+      
+      currentY = snapStartY + (snapTargetY - snapStartY) * easeP;
+      slotReel.style.transform = 'translateY(' + currentY + 'px)';
+      
+      checkTickSound();
+
+      if (p >= 1) {
+        state = 'idle';
+        finishDraw();
+      }
+    }
+
+    animId = requestAnimationFrame(tick);
+  }
+
+  function checkTickSound() {
+    var currentTickIndex = Math.floor(Math.abs(currentY) / H);
+    if (currentTickIndex > lastTickIndex) {
+      playTickSound();
+      lastTickIndex = currentTickIndex;
+    } else if (currentTickIndex < lastTickIndex) {
+      lastTickIndex = currentTickIndex;
+    }
+  }
+
+  function toggleDraw() {
+    if (state === 'idle') {
+      if (pool.length === 0) {
+        toast('奖池是空的，请联系管理员添加');
+        return;
+      }
+      startSpin();
+    } else if (state === 'spinning') {
+      stopSpin();
+    }
+  }
+
+  function startSpin() {
+    initAudio();
+    state = 'spinning';
+    drawBtn.textContent = '停 止';
+    drawBtn.classList.add('stopping');
+    
+    var winners = slotReel.querySelectorAll('.slot-item.winner');
+    winners.forEach(function(el) { el.classList.remove('winner'); });
+    
+    if (!animId) {
+      lastTime = 0;
+      animId = requestAnimationFrame(tick);
+    }
+  }
+
+  function stopSpin() {
+    state = 'stopping';
+    drawBtn.textContent = '减 速 中...';
+    drawBtn.disabled = true;
+
+    var stopDistance = H * (10 + Math.floor(Math.random() * 10)); 
+    stopStartY = currentY;
+    stopTargetY = currentY - stopDistance;
+    stopStartTime = performance.now();
+    stopDuration = 2000 + Math.random() * 500; 
+    
+    if (stopTargetY < -totalHeight + H * 5) {
+      appendMoreItems();
+    }
+  }
+
+  function resetDrawState() {
+    state = 'idle';
+    drawBtn.disabled = false;
+    drawBtn.textContent = '开 始 抽 奖';
+    drawBtn.classList.remove('stopping');
+    cancelAnimationFrame(animId);
+    animId = null;
+  }
+
+  function finishDraw() {
+    playWinSound();
+    
+    var centerIndex = Math.round(1 - currentY / H);
+    var domIndex = centerIndex % allItemsData.length;
+    if (domIndex < 0) domIndex += allItemsData.length;
+    
+    var winner = allItemsData[domIndex];
+    var winnerName = winner.name;
+
+    var domItemIndex = centerIndex % slotReel.children.length;
+    if (domItemIndex < 0) domItemIndex += slotReel.children.length;
+    
+    var centerItem = slotReel.children[domItemIndex];
+    if (centerItem) {
+      centerItem.classList.add('winner');
+    }
+    
+    history.push({ name: winnerName, time: nowTime() });
+    if (history.length > 20) history.shift();
+    stats[winnerName] = (stats[winnerName] || 0) + 1;
+    
+    renderHistory();
+
+    if (statsPanel.classList.contains('show')) {
+      renderStats();
+    }
+
+    resetDrawState();
+    save();
+  }
+
+  function addFromInput() {
+    if (state !== 'idle') { toast('抽奖中，请稍候…'); return; }
+
+    var names = inputEl.value.split(/\r?\n/)
+      .map(function (s) { return s.trim(); })
+      .filter(Boolean);
+
+    if (names.length === 0) { toast('请先输入内容'); inputEl.focus(); return; }
+
+    var existing = {};
+    pool.forEach(function (p) { existing[p.name] = true; });
+
+    var added = 0, dup = 0;
+    names.forEach(function (name) {
+      if (existing[name]) { dup++; return; }
+      existing[name] = true;
+      pool.push({ id: nextId++, name: name });
+      added++;
+    });
+
+    inputEl.value = '';
+    renderPool();
+    save();
+    initReel(); 
+
+    if (statsPanel.classList.contains('show')) {
+      renderStats();
+    }
+
+    if (added > 0) toast('已添加 ' + added + ' 项' + (dup ? '，跳过 ' + dup + ' 项重复' : ''));
+    else toast('这些内容已经在奖池里了');
+    inputEl.focus();
+  }
+
+  function removeItem(id) {
+    if (state !== 'idle') { toast('抽奖中，请稍候…'); return; }
+    pool = pool.filter(function (p) { return p.id !== id; });
+    renderPool();
+    save();
+    initReel();
+    
+    if (statsPanel.classList.contains('show')) {
+      renderStats();
+    }
+  }
+
+  var pendingConfirm = {}, confirmTimers = {};
+
+  function bindTwoStep(btn, key, canRun, onConfirm, textNormal, textConfirm) {
+    btn.addEventListener('click', function () {
+      if (!canRun()) return;
+
+      if (pendingConfirm[key]) {
+        clearTimeout(confirmTimers[key]);
+        pendingConfirm[key] = false;
+        btn.textContent = textNormal;
+        btn.classList.remove('confirming');
+        onConfirm();
+      } else {
+        pendingConfirm[key] = true;
+        btn.textContent = textConfirm;
+        btn.classList.add('confirming');
+        confirmTimers[key] = setTimeout(function () {
+          pendingConfirm[key] = false;
+          btn.textContent = textNormal;
+          btn.classList.remove('confirming');
+        }, 3000);
+      }
+    });
+  }
+
+  bindTwoStep(clearBtn, 'pool', function () {
+    if (state !== 'idle') { toast('抽奖中，请稍候…'); return false; }
+    if (pool.length === 0) { toast('奖池已经是空的了'); return false; }
+    return true;
+  }, function () {
+    pool = [];
+    renderPool();
+    save();
+    initReel();
+    if (statsPanel.classList.contains('show')) renderStats();
+    toast('奖池已清空');
+  }, '清空奖池', '再点一次确认');
+
+  bindTwoStep(clearHistoryBtn, 'history', function () {
+    if (state !== 'idle') { toast('抽奖中，请稍候…'); return false; }
+    if (history.length === 0) { toast('还没有中奖记录'); return false; }
+    return true;
+  }, function () {
+    history = [];
+    renderHistory();
+    save();
+    toast('中奖记录已清空（统计次数已保留）');
+  }, '清空', '确认清空');
+
+  bindTwoStep(clearStatsBtn, 'stats', function () {
+    if (!isDevMode) { toast('🔒 无权限'); return false; }
+    if (state !== 'idle') { toast('抽奖中，请稍候…'); return false; }
+    if (history.length === 0 && Object.keys(stats).length === 0) { 
+      toast('统计数据已经是空的了'); 
+      return false; 
+    }
+    return true;
+  }, function () {
+    history = [];
+    stats = {};
+    renderHistory();
+    renderStats();
+    save();
+    toast('累计统计数据已彻底清空');
+  }, '清空', '确认清空');
+
+  function exportBackup() {
+    try {
+      var data = {
+        app: 'lucky-draw',
+        version: 8,
+        exportedAt: nowTime(),
+        pool: pool.map(function (p) { return p.name; }),
+        history: history,
+        stats: stats
+      };
+      var json = JSON.stringify(data, null, 2);
+      var blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+
+      var d = new Date();
+      var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+      var filename = '抽奖备份_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) +
+                     '_' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
+
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+
+      toast('备份已导出：' + filename);
+    } catch (e) {
+      toast('导出失败：' + e.message);
+    }
+  }
+
+  importFile.addEventListener('change', function () {
+    var file = importFile.files[0];
+    importFile.value = '';
+    if (!file) return;
+
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data;
+      try { data = JSON.parse(reader.result); } catch (e) {
+        toast('导入失败：不是有效的 JSON 文件'); return;
+      }
+      if (!data || !Array.isArray(data.pool)) {
+        toast('导入失败：文件缺少奖池数据'); return;
+      }
+
+      var doImport = function () {
+        pool = [];
+        nextId = 1;
+        data.pool.forEach(function (it) {
+          var name = (it && typeof it === 'object') ? it.name : it;
+          if (typeof name === 'string' && name.trim()) {
+            pool.push({ id: nextId++, name: name.trim() });
+          }
+        });
+
+        history = Array.isArray(data.history)
+          ? data.history.filter(function (h) { return h && typeof h.name === 'string'; }).slice(-20)
+          : [];
+          
+        stats = (data.stats && typeof data.stats === 'object') ? data.stats : {};
+
+        renderPool();
+        renderHistory();
+        renderStats();
+        save();
+        initReel();
+        
+        toast('导入成功：奖池 ' + pool.length + ' 项，记录 ' + history.length + ' 条');
+      };
+
+      if (pool.length > 0 || history.length > 0) {
+        showModal('导入将覆盖当前的奖池和中奖记录，确定继续吗？', doImport);
+      } else {
+        doImport();
+      }
+    };
+    reader.onerror = function () { toast('读取文件失败'); };
+    reader.readAsText(file, 'UTF-8');
+  });
+
+  drawBtn.addEventListener('click', toggleDraw);
+
+  addBtn.addEventListener('click', addFromInput);
+
+  inputEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      addFromInput();
+    }
+  });
+
+  poolListEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('.del');
+    if (!btn) return;
+    removeItem(Number(btn.dataset.id));
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.code === 'Escape') {
+      if (modal.classList.contains('show')) { hideModal(); return; }
+      if (passwordModal.classList.contains('show')) { passwordModal.classList.remove('show'); return; }
+      if (settingsMenu.classList.contains('show')) { closeMenu(); return; }
+      if (historyPanel.classList.contains('show')) {
+        historyPanel.classList.remove('show');
+        historyFab.classList.remove('active');
+        return;
+      }
+      if (statsPanel.classList.contains('show')) {
+        statsPanel.classList.remove('show');
+        statsFab.classList.remove('active');
+        return;
+      }
+    }
+    if (e.code !== 'Space') return;
+    if (!viewDraw.classList.contains('active')) return;
+    if (modal.classList.contains('show')) return;
+    if (passwordModal.classList.contains('show')) return;
+
+    var t = e.target;
+    var tag = (t.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || t.isContentEditable) return;
+    if (t.closest && t.closest('button')) return;
+
+    e.preventDefault();
+    toggleDraw();
+  });
+
+  load();
+  renderPool();
+  renderHistory();
+  updateStorageStatus();
+  initReel(); 
+
+})();
+</script>
+</body>
+</html>
